@@ -1,0 +1,16 @@
+{
+  "node": "n8n-nodes-random.Random",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": [
+    "Utilities"
+  ],
+  "resources": {
+    "credentialDocumentation": [],
+    "primaryDocumentation": [
+      {
+        "url": "https://www.random.org/clients/http/"
+      }
+    ]
+  }
+}
