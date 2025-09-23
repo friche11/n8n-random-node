@@ -1,0 +1,11 @@
+services:
+  n8n:
+    image: n8nio/n8n:1.85.4
+    environment:
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+    volumes:
+      - n8n_storage:/home/node/.n8n
+      - ./dist:/home/node/.n8n/custom/n8n-nodes-random/dist:ro
+      - ./package.json:/home/node/.n8n/custom/n8n-nodes-random/package.json:ro
+      - ./nodes/Random/Random.node.json:/home/node/.n8n/custom/n8n-nodes-random/Random.node.json:ro
