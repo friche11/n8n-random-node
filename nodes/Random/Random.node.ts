@@ -57,33 +57,54 @@ export class Random implements INodeType {
             const min = this.getNodeParameter('min', i) as number;
             const max = this.getNodeParameter('max', i) as number;
 
+            if (!Number.isInteger(min) || !Number.isInteger(max)) {
+                throw new Error('Both Min and Max must be integers.');
+            }
+
+            if (min >= max) {
+                throw new Error('Min must be less than Max.');
+            }
+
             const url = `https://www.random.org/integers/?num=1&min=${min}&max=${max}&col=1&base=10&format=plain&rnd=new`;
 
-            const response = await this.helpers.httpRequest({
-                method: 'GET',
-                url,
-                json: false,
-            });
+            try {
+                const response = await this.helpers.httpRequest({
+                    method: 'GET',
+                    url,
+                    json: false,
+                });
 
-            const text =
-                typeof response === 'string'
-                    ? response
-                    : Buffer.isBuffer(response)
-                        ? response.toString('utf8')
-                        : String(response);
+                let text: string;
 
-            const trimmed = text.trim();
-            const value = Number.parseInt(trimmed, 10);
+                if (typeof response === 'string') {
+                    text = response;
+                } else if (Buffer.isBuffer(response)) {
+                    text = response.toString('utf8');
+                } else {
+                    text = String(response);
+                }
 
-            returnData.push({
-                json: {
-                    random: value,
-                    min,
-                    max,
-                    source: 'random.org',
-                    timestamp: new Date().toISOString(),
-                },
-            });
+                text = text.trim();
+
+                const value = parseInt(text, 10);
+
+                if (!Number.isFinite(value)) {
+                    throw new Error(`Random.org returned invalid data: "${text}"`);
+                }
+
+                returnData.push({
+                    json: {
+                        random: value,
+                        min,
+                        max,
+                        source: 'random.org',
+                        timestamp: new Date().toISOString(),
+                    },
+                });
+
+            } catch (error) {
+                throw new Error(`Failed to fetch random number from random.org: ${(error as Error).message}`);
+            }
 
         }
 

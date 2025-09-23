@@ -49,31 +49,47 @@ class Random {
         for (let i = 0; i < items.length; i++) {
             const min = this.getNodeParameter('min', i);
             const max = this.getNodeParameter('max', i);
-            const url = `https://www.random.org/integers/?num=1&min=${min}&max=${max}&col=1&base=10&format=plain&rnd=new`;
-            const response = await this.helpers.httpRequest({
-                method: 'GET',
-                url,
-                json: false,
-            });
-            const text = typeof response === 'string'
-                ? response
-                : Buffer.isBuffer(response)
-                    ? response.toString('utf8')
-                    : String(response);
-            const trimmed = text.trim();
-            const value = Number.parseInt(trimmed, 10);
-            if (!Number.isFinite(value)) {
-                throw new Error(`Unexpected response from random.org: ${trimmed}`);
+            if (!Number.isInteger(min) || !Number.isInteger(max)) {
+                throw new Error('Both Min and Max must be integers.');
             }
-            returnData.push({
-                json: {
-                    random: value,
-                    min,
-                    max,
-                    source: 'random.org',
-                    timestamp: new Date().toISOString(),
-                },
-            });
+            if (min >= max) {
+                throw new Error('Min must be less than Max.');
+            }
+            const url = `https://www.random.org/integers/?num=1&min=${min}&max=${max}&col=1&base=10&format=plain&rnd=new`;
+            try {
+                const response = await this.helpers.httpRequest({
+                    method: 'GET',
+                    url,
+                    json: false,
+                });
+                let text;
+                if (typeof response === 'string') {
+                    text = response;
+                }
+                else if (Buffer.isBuffer(response)) {
+                    text = response.toString('utf8');
+                }
+                else {
+                    text = String(response);
+                }
+                text = text.trim();
+                const value = parseInt(text, 10);
+                if (!Number.isFinite(value)) {
+                    throw new Error(`Random.org returned invalid data: "${text}"`);
+                }
+                returnData.push({
+                    json: {
+                        random: value,
+                        min,
+                        max,
+                        source: 'random.org',
+                        timestamp: new Date().toISOString(),
+                    },
+                });
+            }
+            catch (error) {
+                throw new Error(`Failed to fetch random number from random.org: ${error.message}`);
+            }
         }
         return [returnData];
     }
